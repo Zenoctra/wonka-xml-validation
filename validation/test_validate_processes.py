@@ -52,7 +52,7 @@ def test_deprecated_component_nested_inside_shape_in_any_case():
         '<dataprocessscript componentId="FF00AA11-2233-4455-6677-889900BBCCDD"/>'
         "</configuration></shape>"
     )
-    assert len(vp.check_deprecated_components(process(shape), BLOCKLIST)) == 1
+    assert len(vp.check_deprecated_components(process(shape), BLOCKLIST, {})) == 1
 
 
 @pytest.mark.parametrize(
@@ -67,4 +67,19 @@ def test_unreadable_file_is_reported_not_crashed(tmp_path, content):
     bad = tmp_path / "bad.xml"
     bad.write_text(content)
     problems = vp.validate_file(bad, BLOCKLIST)["Readable XML"]
-    assert "Could not read the file as XML" in problems[0]
+    assert "Could not read the file as XML" in problems[0].message
+
+
+def test_problems_point_to_their_line(tmp_path):
+    checks = vp.validate_file(SAMPLES / "example_with_deprecated_component.xml", BLOCKLIST)
+    assert checks["No deprecated components"][0].line == 15  # where shape2 starts
+    bad = tmp_path / "bad.xml"
+    bad.write_text("<process>\n<shapes></process>")
+    assert vp.validate_file(bad, BLOCKLIST)["Readable XML"][0].line == 2
+
+
+def test_annotation_text_cannot_add_commands(monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    vp.annotate("Rule", "label\n::error::fake 100%", "a,b.xml", 3)
+    expected = "::error file=a%2Cb.xml,line=3,title=Rule::label%0A::error::fake 100%25\n"
+    assert capsys.readouterr().err == expected

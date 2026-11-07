@@ -11,9 +11,10 @@ added or changed and runs a [Python validator](validation/validate_processes.py)
 each one. It uses the validator and rules from the pull request's base branch
 (usually `main`), not the pull request's own copy, so a pull request can't loosen the
 rules it's checked against. Every rule runs on every file, and the report shows each
-rule as passed or failed for each file. The report goes to the run summary and to one
-comment on the pull request, which is updated on later pushes. If any file fails, the
-check fails.
+rule as passed or failed for each file. When a problem is on one line, like a banned
+component or broken XML, the report gives the line number and GitHub marks that line
+in the pull request. The report goes to the run summary and to one comment on the
+pull request, which is updated on later pushes. If any file fails, the check fails.
 
 The validator reads each file as XML, a tree of shapes, instead of searching the
 text. That way the word "Error" in a script comment doesn't count as error handling,
@@ -96,7 +97,6 @@ python -m pytest
 - **Scale the report.** For a pull request with many files, put only the failures in
   the comment and link to the full summary, which also stays under GitHub's comment
   size limit. 
-- **Inline annotations** on the failing line in the pull request diff.
 - **Alerts and trends.** Notify the team when the validator itself breaks (exit code
   `2`), and track which rules fail most often.
 
